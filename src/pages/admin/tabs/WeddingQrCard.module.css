@@ -1,0 +1,44 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-2);
+  padding: var(--lt-space-4);
+  margin-bottom: var(--lt-space-6);
+  border: 1px solid var(--lt-color-border-subtle);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-paper-100);
+}
+
+.label {
+  margin: 0;
+  font-family: var(--lt-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lt-color-brand-strong);
+}
+
+.help {
+  margin: 0;
+  font-family: var(--lt-font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--lt-color-text-muted);
+}
+
+.qrCode {
+  display: block;
+  width: min(256px, 100%);
+  height: auto;
+  margin: var(--lt-space-2) auto;
+}
+
+.url {
+  margin: 0 0 var(--lt-space-2);
+  font-family: var(--lt-font-body);
+  font-size: 12px;
+  color: var(--lt-color-text-muted);
+  text-align: center;
+  word-break: break-all;
+}

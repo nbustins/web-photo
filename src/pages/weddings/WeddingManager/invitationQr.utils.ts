@@ -24,15 +24,32 @@ interface InvitationQrOptions {
   baseUrl?: string;
 }
 
+const weddingAppUrl = (
+  slug: string,
+  origin: string,
+  baseUrl: string,
+): URL => {
+  const appUrl = new URL(baseUrl, origin);
+  appUrl.hash = weddingPath(encodeURIComponent(slug));
+  return appUrl;
+};
+
+/** One link for the whole wedding: guests land on the code-entry page and type their own code. */
+export const buildWeddingUrl = (
+  slug: string,
+  origin = window.location.origin,
+  baseUrl = import.meta.env.BASE_URL,
+): string => weddingAppUrl(slug, origin, baseUrl).toString();
+
 export const buildInvitationUrl = (
   slug: string,
   inviteCode: string,
   origin = window.location.origin,
   baseUrl = import.meta.env.BASE_URL,
 ): string => {
-  const appUrl = new URL(baseUrl, origin);
+  const appUrl = weddingAppUrl(slug, origin, baseUrl);
   const query = new URLSearchParams({ code: inviteCode });
-  appUrl.hash = `${weddingPath(encodeURIComponent(slug))}?${query.toString()}`;
+  appUrl.hash += `?${query.toString()}`;
   return appUrl.toString();
 };
 
@@ -54,6 +71,8 @@ const fileSafeLabel = (label: string): string =>
 
 export const invitationQrFileName = (invitation: InvitationQrItem): string =>
   `${fileSafeLabel(invitation.label)}-${invitation.invitationId}.svg`;
+
+export const weddingQrFileName = (slug: string): string => `${fileSafeLabel(slug)}-qr.svg`;
 
 export const createWeddingQrArchive = async (
   slug: string,

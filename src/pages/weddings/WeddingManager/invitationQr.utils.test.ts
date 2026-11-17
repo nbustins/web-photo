@@ -1,7 +1,27 @@
 import QRCode from 'qrcode';
 import { strFromU8, unzipSync } from 'fflate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildInvitationUrl, createWeddingQrArchive, uniqueInvitationQrItems } from './invitationQr.utils';
+import {
+  buildInvitationUrl,
+  buildWeddingUrl,
+  createWeddingQrArchive,
+  uniqueInvitationQrItems,
+} from './invitationQr.utils';
+
+describe('buildWeddingUrl', () => {
+  it('links the wedding route without any invitation code', () => {
+    const url = buildWeddingUrl('carla-joel', 'https://photos.example', '/web-photo/');
+
+    expect(url).toBe('https://photos.example/web-photo/#/weddings/carla-joel');
+    expect(new URL(url).hash).not.toContain('?');
+  });
+
+  it('encodes the wedding slug in the hash route', () => {
+    expect(buildWeddingUrl('carla joel', 'https://photos.example', '/')).toBe(
+      'https://photos.example/#/weddings/carla%20joel',
+    );
+  });
+});
 
 describe('buildInvitationUrl', () => {
   it('uses the deployed origin and app base path with the invitation code in the hash route query', () => {

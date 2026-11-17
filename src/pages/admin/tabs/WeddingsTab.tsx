@@ -23,6 +23,7 @@ import {
 import { WeddingContentFields } from '../components/WeddingContentFields';
 import { WeddingManagersDrawer } from '../managers/WeddingManagersDrawer';
 import { WeddingQrArchiveButton } from './WeddingQrArchiveButton';
+import { WeddingQrCard } from './WeddingQrCard';
 import {
   EMPTY_FEATURES,
   toContentFormValues,
@@ -424,6 +425,7 @@ export const WeddingsTab: FC = () => {
         title={settingsWedding ? `Configuració · ${settingsWedding.title}` : 'Configuració'}
       >
         <Spin spinning={settingsLoading}>
+          {settingsWedding && <WeddingQrCard weddingSlug={settingsWedding.slug} />}
           <Form form={settingsForm} layout="vertical" onFinish={submitSettings} disabled={savingSettings}>
             <WeddingContentFields />
 

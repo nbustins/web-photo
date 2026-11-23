@@ -278,7 +278,9 @@ export const WeddingManagersDrawer: FC<WeddingManagersDrawerProps> = ({ open, we
     },
   ];
 
-  const accessUrl = wedding ? `${window.location.origin}${weddingManagerPath(wedding.slug)}` : '';
+  const accessUrl = wedding
+    ? `${window.location.origin}${import.meta.env.BASE_URL}#${weddingManagerPath(wedding.slug)}`
+    : '';
 
   return (
     <Drawer

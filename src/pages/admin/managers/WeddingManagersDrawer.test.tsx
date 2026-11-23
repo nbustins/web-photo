@@ -84,7 +84,9 @@ describe('WeddingManagersDrawer', () => {
       password: 'Aa1!abcdefgh',
     });
     expect(screen.getByText('Aa1!abcdefgh')).toBeInTheDocument();
-    expect(screen.getByText(`${window.location.origin}/weddings/anna-joan/manager`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`${window.location.origin}/#/weddings/anna-joan/manager`),
+    ).toBeInTheDocument();
   });
 
   it('blocks a password that breaks the policy', async () => {

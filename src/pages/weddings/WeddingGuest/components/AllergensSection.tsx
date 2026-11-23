@@ -85,16 +85,21 @@ interface AllergensSectionProps {
 
 export const AllergensSection: FC<AllergensSectionProps> = ({ guests }) => {
   const attending = guests.map((g, index) => ({ g, index })).filter(({ g }) => g.attending);
-  if (attending.length === 0) return null;
 
   return (
     <section className={styles.section}>
       <p className={styles.label}>Al·lèrgies i intoleràncies</p>
-      {attending.map(({ g, index }) => (
-        <Form.Item key={g.id} name={['guests', index, 'allergens']} noStyle>
-          <AllergenField guestName={g.name} />
-        </Form.Item>
-      ))}
+      {attending.length === 0 ? (
+        <p className={styles.muted}>
+          Marca primer qui assistirà per indicar les al·lèrgies i intoleràncies.
+        </p>
+      ) : (
+        attending.map(({ g, index }) => (
+          <Form.Item key={g.id} name={['guests', index, 'allergens']} noStyle>
+            <AllergenField guestName={g.name} />
+          </Form.Item>
+        ))
+      )}
     </section>
   );
 };

@@ -35,23 +35,14 @@ export const GuestFormFields: FC<GuestFormFieldsProps> = ({ invitation, form, co
 
       {features.songRequests && <SongRequestsSection prompt={content?.songRequestsPhrase} />}
 
-      <Form.Item
-        name="notes"
-        label={
-          <span className={shared.label}>
-            {features.allergens ? 'Observacions' : 'Observacions (al·lèrgies, menú especial, etc.)'}
-          </span>
-        }
-        >
+      <Form.Item name="notes" label={<span className={shared.label}>Observacions</span>}>
         <Input.TextArea
           rows={3}
-          placeholder={
-            features.allergens ? 'Alguna cosa més que vulguis dir-nos?' : 'Escriu les teves observacions aquí...'
-          }
+          placeholder="Alguna cosa més que vulguis dir-nos?"
           className={shared.input}
           showCount
           maxLength={500}
-          />
+        />
       </Form.Item>
       
       {content?.donations && <GuestRichHtmlSection label="Regals" html={content.donations} />}

@@ -37,7 +37,7 @@ Risk: item 2 (credential entry/reset UI handles passwords in memory) + item 6 mi
   Closing the panel (or the drawer) discards the value from component state.
 - S5 — **Password policy mirror.** `validateManagerPassword(password): string | null` (single
   source in code) returns the first failing Catalan message, in this order:
-  1. `La contrasenya ha de tenir com a mínim 12 caràcters.`
+  1. `La contrasenya ha de tenir com a mínim 8 caràcters.`
   2. `La contrasenya no pot superar els 72 bytes en UTF-8.`
   3. `La contrasenya ha de contenir almenys una majúscula.`
   4. `La contrasenya ha de contenir almenys una minúscula.`
@@ -123,6 +123,9 @@ Risk: item 2 (credential entry/reset UI handles passwords in memory) + item 6 mi
   blockers, S1-S14 PASS. Its 6 advisories are handled in L9; the browser walkthrough is the only
   human-pending item (no browser in the harness; the dev-mock server and worker were smoke-checked
   with HTTP 200).
+- [x] T7 — Requirement change: manager password minimum 12 → 8 characters (S5), mirrored in
+  `passwordPolicy.ts`, the MSW handler, the drawer hint and the tests. Route: inline.
+  Evidence: 71 tests pass; `npm run build` (tsc + vite) green; eslint 0 errors; `check-tokens` OK.
 
 ## Log
 - L1 (user, original): "Let's implement UI part to manage wedding managers using admin panel of weddings tab. PLease read ODD /home/nbustins/Projects/photo-project/wedding-manager-api/odd/tasks/wedding-managers.md ask me all needed questions so we can define ODD and implement it"
@@ -174,3 +177,10 @@ Risk: item 2 (credential entry/reset UI handles passwords in memory) + item 6 mi
 - L10 (commits, 2026-11-12): `0ec3ca6` docs, `370558f` harness + policy, `a51c232` API client,
   `58543ed` MSW, `5509613` drawer + card, `e8547e5` review corrections, `e3a2437` removes the
   unrelated QR task doc from this branch (left untracked in the worktree for its own feature).
+- L11 (user, 2026-11-23): "commit all staged files also th task is finished" — the password policy
+  change (12 → 8) is complete; commit it and close the feature.
+- L12 (implementation + closure, 2026-11-23): S5 minimum lowered to 8 in `passwordPolicy.ts`,
+  `wedding-managers.handlers.ts`, the drawer hint and their tests; the `VALID` fixture now holds an
+  8-character password and is used again. 71 tests pass, `npm run build` (tsc + vite) green, eslint
+  0 errors, `check-tokens` OK. Commits: `3ac0be5` password policy, `1d82e2d` manager access URL now
+  includes the HashRouter `#`; this docs commit closes the feature.

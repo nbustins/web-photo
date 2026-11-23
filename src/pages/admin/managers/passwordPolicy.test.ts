@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { validateManagerPassword } from './passwordPolicy';
 
 /**
- * Mirrors the API policy (wedding-manager-api `PasswordPolicy`): 12+ characters,
+ * Mirrors the API policy (wedding-manager-api `PasswordPolicy`): 8+ characters,
  * at most 72 UTF-8 bytes, one class of each kind.
  */
-const VALID = 'Aa1!abcdefgh';
+const VALID = 'Aa1!abcd';
 
 describe('validateManagerPassword', () => {
-  it('accepts a 12-character password with every class', () => {
+  it('accepts an 8-character password with every class', () => {
     expect(validateManagerPassword(VALID)).toBeNull();
   });
 
-  it('rejects fewer than 12 characters', () => {
-    expect(validateManagerPassword('Aa1!abcdefg')).toBe(
-      'La contrasenya ha de tenir com a mínim 12 caràcters.',
+  it('rejects fewer than 8 characters', () => {
+    expect(validateManagerPassword('Aa1!abc')).toBe(
+      'La contrasenya ha de tenir com a mínim 8 caràcters.',
     );
   });
 
@@ -71,7 +71,7 @@ describe('validateManagerPassword', () => {
 
   it('reports the length rule first when several rules fail', () => {
     expect(validateManagerPassword('short')).toBe(
-      'La contrasenya ha de tenir com a mínim 12 caràcters.',
+      'La contrasenya ha de tenir com a mínim 8 caràcters.',
     );
   });
 });

@@ -1,10 +1,10 @@
 /** Catalan mirror of the API policy (`wedding-manager-api`, `PasswordPolicy`). */
-const MIN_LENGTH = 12;
+const MIN_LENGTH = 8;
 /** BCrypt silently truncates past 72 bytes, so the API rejects instead of weakening. */
 const MAX_BYTES = 72;
 
 const MESSAGES = {
-  tooShort: 'La contrasenya ha de tenir com a mínim 12 caràcters.',
+  tooShort: 'La contrasenya ha de tenir com a mínim 8 caràcters.',
   tooLong: 'La contrasenya no pot superar els 72 bytes en UTF-8.',
   noUppercase: 'La contrasenya ha de contenir almenys una majúscula.',
   noLowercase: 'La contrasenya ha de contenir almenys una minúscula.',

@@ -8,7 +8,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Mirrors `PasswordPolicy` from wedding-manager-api; messages match its English details. */
 function passwordError(password: string): string | null {
-  if (password.length < 12) return 'Password must contain at least 12 characters.';
+  if (password.length < 8) return 'Password must contain at least 8 characters.';
   if (new TextEncoder().encode(password).length > 72) {
     return 'Password must not exceed 72 bytes in UTF-8.';
   }

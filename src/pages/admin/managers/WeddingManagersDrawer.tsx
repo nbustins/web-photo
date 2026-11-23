@@ -378,7 +378,7 @@ export const WeddingManagersDrawer: FC<WeddingManagersDrawerProps> = ({ open, we
               <Button type="primary" htmlType="submit" loading={creating}>Crear gestor</Button>
             </Space>
             <Text type="secondary" className={styles.hint}>
-              Mínim 12 caràcters, amb majúscula, minúscula, número i caràcter especial.
+              Mínim 8 caràcters, amb majúscula, minúscula, número i caràcter especial.
             </Text>
           </Form>
         </section>

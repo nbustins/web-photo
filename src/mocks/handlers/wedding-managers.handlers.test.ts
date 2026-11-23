@@ -113,7 +113,7 @@ describe('wedding managers MSW handlers', () => {
 
     const weak = await call(
       '/api/weddings/1/managers/1/reset-password',
-      json({ newPassword: 'Aa1!short' }),
+      json({ newPassword: 'Aa1!abc' }),
     );
     expect(weak.status).toBe(400);
     await expect(weak.json()).resolves.toMatchObject({ errorCode: 'VALIDATION_ERROR' });

@@ -96,12 +96,12 @@ describe('WeddingManagersDrawer', () => {
     await screen.findByText('Aquesta boda encara no té cap gestor.');
 
     await user.type(screen.getByLabelText('Correu electrònic'), 'nou@example.com');
-    await user.type(screen.getByLabelText('Contrasenya'), 'Aa1!short');
-    await user.type(screen.getByLabelText('Repeteix la contrasenya'), 'Aa1!short');
+    await user.type(screen.getByLabelText('Contrasenya'), 'Aa1!abc');
+    await user.type(screen.getByLabelText('Repeteix la contrasenya'), 'Aa1!abc');
     await user.click(screen.getByRole('button', { name: 'Crear gestor' }));
 
     expect(
-      await screen.findByText('La contrasenya ha de tenir com a mínim 12 caràcters.'),
+      await screen.findByText('La contrasenya ha de tenir com a mínim 8 caràcters.'),
     ).toBeInTheDocument();
     expect(mocks.createWeddingManager).not.toHaveBeenCalled();
   });

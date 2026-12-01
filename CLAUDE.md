@@ -35,13 +35,15 @@ from the `wedding-manager-api` backend over REST.
 ## Commands
 
 ```bash
-npm run dev        # against the real API (VITE_API_BASE_URL)
-npm run dev:mock   # against MSW mock data, no backend needed
-npm run build       # tsc -b && vite build
-npm run lint         # eslint . — must be 0 errors before commit
+npm run dev       # against the real API (VITE_API_BASE_URL)
+npm run dev:mock  # against MSW mock data, no backend needed
+npm test          # vitest run (unit/component tests in jsdom)
+npm run build     # tsc -b && vite build
+npm run lint      # eslint . — must be 0 errors before commit
 ```
 
-There is no test runner configured in this repo.
+Tests are Vitest + Testing Library and live next to the source as
+`*.test.ts(x)`.
 
 ## Backend relationship
 
@@ -84,12 +86,17 @@ first write, and closes with one work-unit commit per task using Conventional
 Commits. Always ask the user before running `git commit`.
 
 There are no project-specific subagents in this repo — use the installed
-gentle-ai agents (`sdd-*`, review agents, etc.) for delegation.
+gentle-ai agents (`gentle-ai-explore`, `gentle-ai-worker`, `gentle-ai-verify`)
+for delegation.
 
 `specs/` holds feature **requirement documents** (`specs/active/`,
 `specs/done/`) that ODD feature docs reference for context; the old
 spec-driven-only workflow described in `specs/README.md` is superseded by ODD
 for day-to-day work (specs remain useful as durable requirement records).
+
+**Branches:** every feature, fix or chore gets its own branch cut from `main`;
+`main` only receives hotfixes. One branch per deliverable, not per ODD/spec
+subtask — all the tasks in one feature doc share its feature branch.
 
 **Cross-repo:** the frontend consumes `docs/contracts/<feature>.json`
 published by the `wedding-manager-api` repo. When a feature spans both repos,

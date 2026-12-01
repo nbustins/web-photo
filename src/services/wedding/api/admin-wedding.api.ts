@@ -26,11 +26,14 @@ export interface CreateWeddingPayload {
 export interface CreateWeddingOptions {
   features?: WeddingFeatures;
   content?: WeddingContent;
+  /** Photo URLs in display order; always serialized (an empty array means no photos). */
+  photos?: string[];
 }
 
 /**
  * POST /api/weddings — multipart: `wedding` = JSON payload (which also carries the optional
- * `content` object), `guestFile` = optional Excel with guests, optional `features` (JSON string).
+ * `content` object and the ordered `photos` array), `guestFile` = optional Excel with guests,
+ * optional `features` (JSON string).
  */
 export function createAdminWedding(
   payload: CreateWeddingPayload,
@@ -38,7 +41,12 @@ export function createAdminWedding(
   options: CreateWeddingOptions = {},
 ): Promise<unknown> {
   const form = new FormData();
-  form.append('wedding', JSON.stringify({ ...payload, ...(options.content ? { content: options.content } : {}) }));
+  form.append('wedding', JSON.stringify({
+    ...payload,
+    ...(options.content ? { content: options.content } : {}),
+    // Always present: the list has no ids, so its position in this array is the display order.
+    photos: options.photos ?? [],
+  }));
   if (options.features) form.append('features', JSON.stringify(options.features));
   if (guestFile) form.append('guestFile', guestFile);
   return apiPostForm<unknown>('/api/weddings', form);
@@ -52,14 +60,16 @@ export interface WeddingSettingsDto {
   closingDate: string | null;
   features: WeddingFeatures;
   content: WeddingContent;
+  /** Photo URLs in display order (always an array; empty when the wedding has no photos). */
+  photos: string[] | null;
 }
 
-/** GET /api/weddings/{id} — feature flags and content of one wedding (plus its invitations). */
+/** GET /api/weddings/{id} — feature flags, content and ordered photos of one wedding (plus its invitations). */
 export function fetchWeddingSettings(id: number): Promise<WeddingSettingsDto> {
   return apiGet<WeddingSettingsDto>(`/api/weddings/${id}`);
 }
 
-/** PUT /api/weddings/{id}/settings — replaces the feature flags and the wedding content. */
+/** PUT /api/weddings/{id}/settings — replaces the feature flags, the wedding content and the photo list. */
 export function updateWeddingSettings(id: number, payload: UpdateWeddingSettingsPayload): Promise<WeddingSettingsDto> {
   return apiPut<WeddingSettingsDto, UpdateWeddingSettingsPayload>(`/api/weddings/${id}/settings`, payload);
 }

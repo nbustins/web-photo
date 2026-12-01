@@ -96,6 +96,11 @@ export interface ConfirmInvitationPayload {
 export interface UpdateWeddingSettingsPayload {
   features: WeddingFeatures;
   content: WeddingContent;
+  /**
+   * Photo URLs in display order. The PUT replaces the whole list, so this is always sent:
+   * an empty array clears the photos. There are no photo ids — order is purely positional.
+   */
+  photos: string[];
 }
 
 export interface ConfirmationRow {

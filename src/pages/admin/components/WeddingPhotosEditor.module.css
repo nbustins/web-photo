@@ -1,0 +1,71 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lt-space-1);
+  padding: var(--lt-space-1);
+  border: 1px solid var(--lt-color-border-subtle);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-color-surface-page);
+}
+
+.row:focus-within {
+  border-color: var(--lt-color-focus-ring);
+}
+
+/* The row being dragged: same box, dimmed, so the drop target stays obvious. */
+.dragging {
+  opacity: 0.5;
+}
+
+.handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  color: var(--lt-color-text-muted);
+  cursor: grab;
+  user-select: none;
+}
+
+.handle:active {
+  cursor: grabbing;
+}
+
+.thumb,
+.thumbEmpty {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--lt-radius-xs);
+  object-fit: cover;
+  background: var(--lt-color-surface-card);
+}
+
+/* Keeps the row height stable while the URL is empty or still being typed. */
+.thumbEmpty {
+  border: 1px dashed var(--lt-color-border-subtle);
+}
+
+.row :global(.ant-input) {
+  flex: 1 1 160px;
+  min-width: 120px;
+}
+
+.empty {
+  font-size: var(--lt-text-caption);
+  color: var(--lt-color-text-muted);
+}
+
+.counter {
+  align-self: flex-end;
+  font-size: var(--lt-text-caption);
+  color: var(--lt-color-text-muted);
+}

@@ -21,6 +21,7 @@ import {
   updateWeddingSettings,
 } from '../../../services/wedding/api/admin-wedding.api';
 import { WeddingContentFields } from '../components/WeddingContentFields';
+import { WeddingPhotoFields } from '../components/WeddingPhotoFields';
 import { WeddingManagersDrawer } from '../managers/WeddingManagersDrawer';
 import { WeddingQrArchiveButton } from './WeddingQrArchiveButton';
 import { WeddingQrCard } from './WeddingQrCard';
@@ -30,6 +31,7 @@ import {
   toFeaturesFormValues,
   toWireContent,
 } from '../components/weddingContentFields';
+import { toPhotoFormValues, toWirePhotos } from '../components/weddingPhotoFields';
 import { fetchConfirmations } from '../../../services/wedding/api/confirmations.api';
 import { errorMessage } from '../../../services/error-messages';
 import { PageHeader } from '@ui/PageHeader';
@@ -47,11 +49,13 @@ interface CreateWeddingFormValues {
   guestFile: UploadFile[];
   features?: WeddingFeatures;
   content?: WeddingContent;
+  photos?: string[];
 }
 
 interface WeddingSettingsFormValues {
   features?: WeddingFeatures;
   content?: WeddingContent;
+  photos?: string[];
 }
 
 type WeddingFilter = 'all' | 'open' | 'closed';
@@ -127,6 +131,7 @@ export const WeddingsTab: FC = () => {
         {
           features: toFeaturesFormValues(values.features),
           content: toWireContent(values.content),
+          photos: toWirePhotos(values.photos),
         },
       );
       message.success('Casament creat');
@@ -150,6 +155,7 @@ export const WeddingsTab: FC = () => {
       settingsForm.setFieldsValue({
         features: toFeaturesFormValues(settings.features),
         content: toContentFormValues(settings.content),
+        photos: toPhotoFormValues(settings.photos),
       });
     } catch (err) {
       onError(err);
@@ -174,6 +180,8 @@ export const WeddingsTab: FC = () => {
       const saved = await updateWeddingSettings(settingsWedding.id, {
         features: toFeaturesFormValues(values.features),
         content: toWireContent(values.content),
+        // Full replace: the array is always sent, and an empty one clears every photo.
+        photos: toWirePhotos(values.photos),
       });
       message.success('Configuració desada');
       // Keep the embedded table in sync when editing the wedding it is showing.
@@ -366,7 +374,7 @@ export const WeddingsTab: FC = () => {
           layout="vertical"
           onFinish={submitCreate}
           disabled={creating}
-          initialValues={{ features: EMPTY_FEATURES }}
+          initialValues={{ features: EMPTY_FEATURES, photos: [] }}
         >
           <Form.Item name="title" label="Títol" rules={[{ required: true, message: 'Camp obligatori' }]}>
             <Input placeholder="Carla & Joel" />
@@ -403,6 +411,7 @@ export const WeddingsTab: FC = () => {
           </Form.Item>
 
           <WeddingContentFields />
+          <WeddingPhotoFields />
 
           {createError && (
             <Form.Item>
@@ -428,6 +437,7 @@ export const WeddingsTab: FC = () => {
           {settingsWedding && <WeddingQrCard weddingSlug={settingsWedding.slug} />}
           <Form form={settingsForm} layout="vertical" onFinish={submitSettings} disabled={savingSettings}>
             <WeddingContentFields />
+            <WeddingPhotoFields />
 
             {settingsError && (
               <Form.Item>

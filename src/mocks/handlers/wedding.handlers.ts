@@ -9,6 +9,9 @@ const MAX_SONGS = 10;
 const MAX_SONG_FIELD = 200;
 const MAX_ALLERGENS = 15;
 const MAX_ALLERGEN = 100;
+/** Wire limits of the wedding photo list: `photos` on create and on `PUT .../settings`. */
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_URL = 2_000;
 /** Wire limits of `WeddingFeaturesContentDto`, keyed by field. */
 const CONTENT_LIMITS: Record<keyof MockWeddingContent, { limit: number; key: string }> = {
   hotelInfo: { limit: 10_000, key: 'content.hotelInfo' },
@@ -58,6 +61,42 @@ const parseFeatures = (raw: unknown): MockWeddingFeatures => {
     songRequests: value.songRequests === true,
     allergens: value.allergens === true,
   };
+};
+
+const isAbsoluteHttpUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Ordered photo list, mirroring `WeddingPhotoListNormalizer`: entries are trimmed, blank ones are
+ * rejected (an empty array is the way to clear the list), duplicates are allowed. A missing/null
+ * field parses as an empty list, which clears it on the full-replace PUT.
+ */
+const parsePhotos = (raw: unknown): { photos: string[]; error: string | null } => {
+  if (raw === undefined || raw === null) return { photos: [], error: null };
+  if (!Array.isArray(raw)) return { photos: [], error: 'Photos must be an array of URLs.' };
+  if (raw.length > MAX_PHOTOS) {
+    return { photos: [], error: `A wedding can have at most ${MAX_PHOTOS} photos.` };
+  }
+
+  const photos: string[] = [];
+  for (let index = 0; index < raw.length; index += 1) {
+    const url = typeof raw[index] === 'string' ? raw[index].trim() : '';
+    if (!url) return { photos: [], error: `photos[${index}] must not be empty.` };
+    if (url.length > MAX_PHOTO_URL) {
+      return { photos: [], error: `photos[${index}] exceeds ${MAX_PHOTO_URL} characters.` };
+    }
+    if (!isAbsoluteHttpUrl(url)) {
+      return { photos: [], error: `photos[${index}] must be an absolute http or https URL.` };
+    }
+    photos.push(url);
+  }
+  return { photos, error: null };
 };
 
 const weddingOf = (invitation: MockInvitation) => db.weddings.find(w => w.id === invitation.weddingId);
@@ -111,6 +150,7 @@ const toSettingsDto = (wedding: MockWedding) => ({
   closingDate: wedding.closingDate,
   features: wedding.features,
   content: wedding.content,
+  photos: wedding.photos,
 });
 
 const findInvitation = (slug: string, code: string) =>
@@ -257,8 +297,11 @@ export const weddingHandlers = [
     await delay(400);
     const wedding = db.weddings.find(w => w.id === Number(params.weddingId));
     if (!wedding) return problem(404, 'WEDDING_NOT_FOUND', "No s'ha trobat la boda.");
-    const body = (await request.json()) as { features?: unknown; content?: unknown };
+    const body = (await request.json()) as { features?: unknown; content?: unknown; photos?: unknown };
     const content = parseContent(body.content);
+    // The photo list is a full replace: a missing field clears it, exactly like an empty array.
+    const { photos, error: photoError } = parsePhotos(body.photos);
+    if (photoError) return problem(400, 'VALIDATION_ERROR', photoError);
     const errors: Record<string, string[]> = {};
     (Object.keys(content) as (keyof MockWeddingContent)[]).forEach(field => {
       const { limit, key } = CONTENT_LIMITS[field];
@@ -269,6 +312,7 @@ export const weddingHandlers = [
     if (Object.keys(errors).length > 0) return validationProblem(errors);
     wedding.features = parseFeatures(body.features);
     wedding.content = content;
+    wedding.photos = photos;
     return HttpResponse.json(toSettingsDto(wedding));
   }),
 
@@ -330,6 +374,7 @@ export const weddingHandlers = [
       closingDate?: string | null;
       codeLength?: number;
       content?: unknown;
+      photos?: unknown;
     };
 
     if (!form.get('guestFile')) {
@@ -342,6 +387,9 @@ export const weddingHandlers = [
       return problem(400, 'WEDDING_CODE_TOO_SHORT', 'El codi ha de tenir com a mínim 6 caràcters.');
     }
 
+    const { photos, error: photoError } = parsePhotos(payload.photos);
+    if (photoError) return problem(400, 'VALIDATION_ERROR', photoError);
+
     const wedding = {
       id: nextId('wedding'),
       slug: payload.slug,
@@ -349,7 +397,7 @@ export const weddingHandlers = [
       eventDate: payload.eventDate ?? null,
       closingDate: payload.closingDate ?? null,
       createdAt: isoUtc(new Date()),
-      photos: [],
+      photos,
       features: featuresField ? parseFeatures(JSON.parse(String(featuresField))) : { ...NO_FEATURES },
       content: parseContent(payload.content),
     };

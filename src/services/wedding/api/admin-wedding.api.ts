@@ -60,8 +60,11 @@ export interface WeddingSettingsDto {
   closingDate: string | null;
   features: WeddingFeatures;
   content: WeddingContent;
-  /** Photo URLs in display order (always an array; empty when the wedding has no photos). */
-  photos: string[] | null;
+  /**
+   * Photo URLs in display order. The backend maps `WeddingDetailDto.Photos` to a non-null
+   * `List<string>`, so a fetched wedding always carries an array (empty when it has no photos).
+   */
+  photos: string[];
 }
 
 /** GET /api/weddings/{id} — feature flags, content and ordered photos of one wedding (plus its invitations). */

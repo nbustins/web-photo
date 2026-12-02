@@ -24,7 +24,7 @@ export const GuestFormFields: FC<GuestFormFieldsProps> = ({ invitation, form, co
 
   return (
     <>
-      {showIntroduction && content?.introductionText && <GuestRichHtmlSection label="Benvinguda" html={content.introductionText} italic />}
+      {showIntroduction && content?.introductionText && <GuestRichHtmlSection label="Benvinguts" html={content.introductionText} italic />}
       <PlaceScheduleSection place={content?.weddingPlace} schedule={content?.schedule} />
 
       <GuestAttendanceSection form={form} compact={compact} />

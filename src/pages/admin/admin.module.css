@@ -779,10 +779,6 @@
   width: 100%;
   padding: var(--lt-space-5);
   box-sizing: border-box;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
   transition: box-shadow var(--lt-duration-fast);
 }
 
@@ -790,7 +786,22 @@
   box-shadow: var(--lt-shadow-lg);
 }
 
-.weddingCard:focus-visible {
+/* The card body keeps the "open the manager drawer" click; the footer carries its own link. */
+.weddingCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.weddingCardBody:focus-visible {
   outline: 2px solid var(--lt-color-focus-ring);
   outline-offset: 2px;
 }
@@ -822,6 +833,30 @@
   border-top: 1px solid var(--lt-color-border-subtle);
   font-size: 13px;
   color: var(--lt-color-text-brand);
+}
+
+/* Direct link to the public wedding page; a real anchor, so it can open in a new tab. */
+.weddingLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.weddingLink:hover {
+  text-decoration: underline;
+}
+
+/* Same "open confirmations" affordance, now a sibling of the link instead of nested in a button. */
+.weddingFooterAction {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.weddingFooterAction:hover {
+  text-decoration: underline;
 }
 
 /* --- Mòbil --------------------------------------------------------------- */

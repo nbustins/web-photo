@@ -37,7 +37,11 @@ import { errorMessage } from '../../../services/error-messages';
 import { PageHeader } from '@ui/PageHeader';
 import { Icons } from '@ui/icons';
 import { useApiError } from '../useApiError';
-import { buildInvitationUrl, uniqueInvitationQrItems } from '../../weddings/WeddingManager/invitationQr.utils';
+import {
+  buildInvitationUrl,
+  buildWeddingUrl,
+  uniqueInvitationQrItems,
+} from '../../weddings/WeddingManager/invitationQr.utils';
 import styles from '../admin.module.css';
 
 interface CreateWeddingFormValues {
@@ -236,27 +240,43 @@ export const WeddingsTab: FC = () => {
 
   const card = (w: AdminWedding) => (
     <div key={w.id} className={styles.weddingCardWrap}>
-      <button
-        type="button"
-        className={`${styles.surface} ${styles.weddingCard}${isUpcoming(w) ? '' : ` ${styles.past}`}`}
-        onClick={() => openWedding(w)}
-      >
-        <span className={styles.cardHead}>
-          <span className={styles.rowWho}>
-            <span className={styles.weddingTitle}>{w.title}</span>
-            <span className={styles.muted}>{formatDate(w.eventDate)}</span>
+      <div className={`${styles.surface} ${styles.weddingCard}${isUpcoming(w) ? '' : ` ${styles.past}`}`}>
+        <button
+          type="button"
+          className={styles.weddingCardBody}
+          onClick={() => openWedding(w)}
+        >
+          <span className={styles.cardHead}>
+            <span className={styles.rowWho}>
+              <span className={styles.weddingTitle}>{w.title}</span>
+              <span className={styles.muted}>{formatDate(w.eventDate)}</span>
+            </span>
+            {isOpen(w) ? <Tag color="green">Confirmacions obertes</Tag> : <Tag>Tancat</Tag>}
           </span>
-          {isOpen(w) ? <Tag color="green">Confirmacions obertes</Tag> : <Tag>Tancat</Tag>}
-        </span>
-        <span className={styles.weddingMeta}>
-          <span className={styles.iconText}><Icons.guests /> {w.guestCount} convidats</span>
-          {w.closingDate && <span className={styles.muted}>Tancament {formatDate(w.closingDate)}</span>}
-        </span>
-        <span className={styles.weddingFooter}>
-          <span className={styles.iconText}><Icons.link /> /weddings/{w.slug}</span>
-          <span className={styles.iconText}>Veure confirmacions <Icons.next /></span>
-        </span>
-      </button>
+          <span className={styles.weddingMeta}>
+            <span className={styles.iconText}><Icons.guests /> {w.guestCount} convidats</span>
+            {w.closingDate && <span className={styles.muted}>Tancament {formatDate(w.closingDate)}</span>}
+          </span>
+        </button>
+        <div className={styles.weddingFooter}>
+          <a
+            className={`${styles.iconText} ${styles.weddingLink}`}
+            href={buildWeddingUrl(w.slug)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Obre la pàgina pública del casament"
+          >
+            <Icons.link /> /weddings/{w.slug}
+          </a>
+          <button
+            type="button"
+            className={`${styles.iconText} ${styles.weddingFooterAction}`}
+            onClick={() => openWedding(w)}
+          >
+            Veure confirmacions <Icons.next />
+          </button>
+        </div>
+      </div>
       <div className={styles.weddingCardActions}>
         <Button
           block

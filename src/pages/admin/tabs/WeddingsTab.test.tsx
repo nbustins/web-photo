@@ -110,3 +110,33 @@ describe('WeddingsTab photo list', () => {
     );
   });
 });
+
+describe('WeddingsTab wedding link', () => {
+  beforeEach(() => {
+    Object.values(mocks).forEach(mock => mock.mockReset());
+    mocks.fetchAdminWeddings.mockResolvedValue([WEDDING]);
+    mocks.fetchWeddingSettings.mockResolvedValue(SETTINGS);
+    mocks.fetchConfirmations.mockResolvedValue([]);
+    mocks.updateWeddingSettings.mockResolvedValue(SETTINGS);
+  });
+
+  it('links the card to the public wedding page instead of only opening the drawer', async () => {
+    renderTab();
+
+    const link = await screen.findByRole('link', { name: /anna-joan/ });
+
+    expect(link).toHaveAttribute('href', expect.stringContaining('#/weddings/anna-joan'));
+    expect(link).toHaveAttribute('target', '_blank');
+    // A link nested inside the card button would be invalid HTML and swallow the click.
+    expect(link.closest('button')).toBeNull();
+  });
+
+  it('still opens the manager drawer when the card body is clicked', async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    await user.click(await screen.findByRole('button', { name: /Anna & Joan/ }));
+
+    await waitFor(() => expect(mocks.fetchConfirmations).toHaveBeenCalledWith(1));
+  });
+});

@@ -23,6 +23,7 @@ import {
 import { WeddingContentFields } from '../components/WeddingContentFields';
 import { WeddingPhotoFields } from '../components/WeddingPhotoFields';
 import { WeddingManagersDrawer } from '../managers/WeddingManagersDrawer';
+import { WeddingInvitationsDrawer } from '../invitations/WeddingInvitationsDrawer';
 import { WeddingQrArchiveButton } from './WeddingQrArchiveButton';
 import { WeddingQrCard } from './WeddingQrCard';
 import {
@@ -96,6 +97,7 @@ export const WeddingsTab: FC = () => {
   const [rowsLoading, setRowsLoading] = useState(false);
   const [selectedSummary, setSelectedSummary] = useState<InvitationSummary | null>(null);
   const [managersWedding, setManagersWedding] = useState<AdminWedding | null>(null);
+  const [invitationsWedding, setInvitationsWedding] = useState<AdminWedding | null>(null);
   const selectedSlug = selected?.slug;
   const invitationLink = useCallback(
     (inviteCode: string) => selectedSlug ? buildInvitationUrl(selectedSlug, inviteCode) : '',
@@ -294,6 +296,14 @@ export const WeddingsTab: FC = () => {
         >
           Configuració
         </Button>
+        <Button
+          block
+          icon={<Icons.guests />}
+          className={`${styles.weddingSettingsButton} ${styles.weddingActionWide}`}
+          onClick={() => setInvitationsWedding(w)}
+        >
+          Invitacions
+        </Button>
       </div>
     </div>
   );
@@ -485,6 +495,12 @@ export const WeddingsTab: FC = () => {
         open={!!managersWedding}
         wedding={managersWedding}
         onClose={() => setManagersWedding(null)}
+      />
+
+      <WeddingInvitationsDrawer
+        open={!!invitationsWedding}
+        wedding={invitationsWedding}
+        onClose={() => setInvitationsWedding(null)}
       />
     </>
   );

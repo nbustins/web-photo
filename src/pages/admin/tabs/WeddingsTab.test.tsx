@@ -29,6 +29,7 @@ vi.mock('../components/WeddingContentFields', () => ({ WeddingContentFields: () 
 vi.mock('./WeddingQrCard', () => ({ WeddingQrCard: () => null }));
 vi.mock('./WeddingQrArchiveButton', () => ({ WeddingQrArchiveButton: () => null }));
 vi.mock('../managers/WeddingManagersDrawer', () => ({ WeddingManagersDrawer: () => null }));
+vi.mock('../invitations/WeddingInvitationsDrawer', () => ({ WeddingInvitationsDrawer: () => null }));
 // PageHeader reads the admin shell outlet context; this test only needs the tab content.
 vi.mock('@ui/PageHeader', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 

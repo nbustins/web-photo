@@ -908,5 +908,11 @@
 /* Two per-card actions side by side; they stack only if the grid gets narrower than a phone. */
 .weddingCardActions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--lt-space-2);
+}
+
+/* Third action (Invitacions) always takes its own line, so no label gets clipped. */
+.weddingActionWide {
+  flex: 1 1 100%;
 }

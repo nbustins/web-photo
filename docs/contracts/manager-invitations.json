@@ -1,0 +1,362 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "WeddingManagerApi — manager-invitations",
+    "version": "1.1",
+    "description": "Admin-only management of the invitations and guests of one wedding. Every mutation is [Authorize(Policy = \"AdminOnly\")]. Deletion is a soft delete (deleted_at timestamp plus an application audit line); deleted rows never appear again in any read. There is no invitation list endpoint: the admin panel reuses GET /api/weddings/{weddingId}, which already returns invitations[].guests[]. Backend implementation: wedding-manager-api branch feature/wedding-invitations-management, ODD odd/tasks/wedding-invitations-management.md."
+  },
+  "paths": {
+    "/api/weddings/{weddingId}": {
+      "get": {
+        "tags": ["Wedding"],
+        "summary": "Existing endpoint, reused as the invitations list.",
+        "description": "Already implemented and authorized with [Authorize] + CanAccessWedding (admins satisfy it). Soft-deleted invitations and guests MUST be excluded from `invitations` and each `invitations[].guests`.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WeddingId" }
+        ],
+        "responses": {
+          "200": { "description": "WeddingDetailDto. Only the invitation-related members are shown here." },
+          "404": { "$ref": "#/components/responses/WeddingNotFound" }
+        }
+      }
+    },
+    "/api/weddings/{weddingId}/invitations": {
+      "post": {
+        "tags": ["WeddingInvitations"],
+        "summary": "Create one invitation.",
+        "x-auth-policy": "AdminOnly",
+        "x-behavior": "Generates a unique inviteCode server-side, matching the length of the wedding's existing invite codes (including soft-deleted ones; default 6 when the wedding has none). New invitations start with zero guests and maxAddedGuests = 0. maxAddedGuests is server-derived (see x-backend-tasks.derivedMaxAddedGuests) and is NOT part of the request body.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WeddingId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/InvitationFields" },
+              "example": { "label": "Família Garcia", "email": "garcia@example.com", "notes": null }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created. Location: /api/weddings/{weddingId}/invitations/{invitationId}",
+            "headers": {
+              "Location": { "schema": { "type": "string" } }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InvitationSummary" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Validation" },
+          "404": { "$ref": "#/components/responses/WeddingNotFound" }
+        }
+      }
+    },
+    "/api/weddings/{weddingId}/invitations/{invitationId}": {
+      "put": {
+        "tags": ["WeddingInvitations"],
+        "summary": "Replace the invitation-level fields. Guests are never part of this payload.",
+        "x-auth-policy": "AdminOnly",
+        "x-behavior": "Full replace of label, email and notes. inviteCode is immutable: it cannot be changed or regenerated. maxAddedGuests is NOT part of the request body: the server recomputes it as the number of live predefined guests (see x-backend-tasks.derivedMaxAddedGuests) and any client-supplied value is ignored.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WeddingId" },
+          { "$ref": "#/components/parameters/InvitationId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/InvitationFields" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated invitation.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InvitationSummary" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Validation" },
+          "404": { "$ref": "#/components/responses/WeddingOrInvitationNotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["WeddingInvitations"],
+        "summary": "Soft-delete one invitation.",
+        "x-auth-policy": "AdminOnly",
+        "x-behavior": "Sets deleted_at on the invitation and on all its live guests and writes one application audit line. Allowed even when guests already answered. Cascades the soft delete to the invitation's guests so no live guest survives an invitation. Song requests and stored confirmations stay in the database.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WeddingId" },
+          { "$ref": "#/components/parameters/InvitationId" }
+        ],
+        "responses": {
+          "204": { "description": "Deleted. Empty body." },
+          "404": { "$ref": "#/components/responses/WeddingOrInvitationNotFound" },
+          "409": {
+            "description": "INVITATION_ALREADY_DELETED",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/weddings/{weddingId}/invitations/{invitationId}/guests": {
+      "post": {
+        "tags": ["WeddingInvitations"],
+        "summary": "Add one predefined guest to an invitation.",
+        "x-auth-policy": "AdminOnly",
+        "x-behavior": "Used by the studio to add a forgotten guest. The new row is isPredefined = true, attending = null, usesTransportToHotel = null, allergens = []. Only creation-time data is accepted: never attending, transport or allergens. Recomputes the invitation's maxAddedGuests.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WeddingId" },
+          { "$ref": "#/components/parameters/InvitationId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/GuestName" },
+              "example": { "name": "Joana Garcia" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created. Location: /api/weddings/{weddingId}/invitations/{invitationId}/guests/{guestId}",
+            "headers": {
+              "Location": { "schema": { "type": "string" } }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GuestDetail" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Validation" },
+          "404": { "$ref": "#/components/responses/WeddingOrInvitationNotFound" }
+        }
+      }
+    },
+    "/api/weddings/{weddingId}/invitations/{invitationId}/guests/{guestId}": {
+      "patch": {
+        "tags": ["WeddingInvitations"],
+        "summary": "Rename one guest.",
+        "x-auth-policy": "AdminOnly",
+        "x-behavior": "Changes the name only. Allowed when the guest already answered; the answer is untouched.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WeddingId" },
+          { "$ref": "#/components/parameters/InvitationId" },
+          { "$ref": "#/components/parameters/GuestId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/GuestName" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated guest.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GuestDetail" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Validation" },
+          "404": { "$ref": "#/components/responses/GuestNotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["WeddingInvitations"],
+        "summary": "Soft-delete one guest.",
+        "x-auth-policy": "AdminOnly",
+        "x-behavior": "Sets deleted_at and writes one application audit line. Rejected with 409 INVITATION_REQUIRES_GUEST when it is the invitation's last live guest: a live invitation that already has guests must keep at least one. A newly created invitation may have zero guests; the guard only blocks the 1 -> 0 delete. Recomputes the invitation's maxAddedGuests.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WeddingId" },
+          { "$ref": "#/components/parameters/InvitationId" },
+          { "$ref": "#/components/parameters/GuestId" }
+        ],
+        "responses": {
+          "204": { "description": "Deleted. Empty body." },
+          "404": { "$ref": "#/components/responses/GuestNotFound" },
+          "409": {
+            "description": "INVITATION_REQUIRES_GUEST, GUEST_ALREADY_DELETED or INVITATION_ALREADY_DELETED",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "WeddingId": {
+        "name": "weddingId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "format": "int64" }
+      },
+      "InvitationId": {
+        "name": "invitationId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "format": "int64" }
+      },
+      "GuestId": {
+        "name": "guestId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "format": "int64" }
+      }
+    },
+    "responses": {
+      "WeddingNotFound": {
+        "description": "WEDDING_NOT_FOUND",
+        "content": {
+          "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+        }
+      },
+      "WeddingOrInvitationNotFound": {
+        "description": "WEDDING_NOT_FOUND or INVITATION_NOT_FOUND",
+        "content": {
+          "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+        }
+      },
+      "GuestNotFound": {
+        "description": "WEDDING_NOT_FOUND, INVITATION_NOT_FOUND or GUEST_NOT_FOUND",
+        "content": {
+          "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+        }
+      },
+      "Validation": {
+        "description": "VALIDATION_ERROR with one entry per invalid field.",
+        "content": {
+          "application/problem+json": { "schema": { "$ref": "#/components/schemas/ValidationProblemDetails" } }
+        }
+      }
+    },
+    "schemas": {
+      "InvitationFields": {
+        "type": "object",
+        "required": ["label"],
+        "description": "maxAddedGuests is deliberately absent: the server derives it (see x-backend-tasks.derivedMaxAddedGuests).",
+        "properties": {
+          "label": { "type": "string", "maxLength": 200, "description": "Required after trimming. Validation key: label" },
+          "email": { "type": "string", "format": "email", "nullable": true, "maxLength": 320, "description": "Optional. Blank or null clears it. Validation key: email" },
+          "notes": { "type": "string", "nullable": true, "maxLength": 2000, "description": "Optional. Blank or null clears it. Validation key: notes" }
+        }
+      },
+      "GuestName": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 200, "description": "Required after trimming. Validation key: name" }
+        }
+      },
+      "InvitationSummary": {
+        "type": "object",
+        "description": "Same shape as WeddingDetailDto.Invitations[]. Soft-deleted rows excluded. maxAddedGuests is read-only and server-derived.",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "label": { "type": "string" },
+          "email": { "type": "string", "nullable": true },
+          "inviteCode": { "type": "string" },
+          "maxAddedGuests": { "type": "integer", "description": "Read-only. Live predefined guests of the invitation." },
+          "notes": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "songRequests": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SongRequest" }
+          },
+          "guests": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GuestDetail" }
+          }
+        }
+      },
+      "GuestDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "isPredefined": { "type": "boolean" },
+          "attending": { "type": "boolean", "nullable": true },
+          "usesTransportToHotel": { "type": "boolean", "nullable": true },
+          "allergens": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "SongRequest": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "artist": { "type": "string", "nullable": true }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["status", "detail", "errorCode"],
+        "properties": {
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "detail": { "type": "string" },
+          "errorCode": { "type": "string" },
+          "traceId": { "type": "string" }
+        }
+      },
+      "ValidationProblemDetails": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ProblemDetails" },
+          {
+            "type": "object",
+            "properties": {
+              "errors": {
+                "type": "object",
+                "additionalProperties": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "x-backend-tasks": {
+    "auth": "Add [Authorize(Policy = \"AdminOnly\")] to every POST/PUT/PATCH/DELETE above. Leave GET /api/weddings/{weddingId} as [Authorize] + currentUser.CanAccessWedding. Scope every lookup by the full path (wedding -> invitation -> guest) so a row under another wedding returns 404, never 403.",
+    "derivedMaxAddedGuests": [
+      "Invitation.MaxAddedGuests becomes server-derived: never read it from a request body and remove it from the create/update request DTO.",
+      "Value = number of live predefined guests of the invitation (Guest.IsPredefined = true AND DeletedAt IS NULL). Count only predefined guests so RSVP companions never raise their own allowance.",
+      "Recompute at: invitation create (0 guests => 0), invitation update, guest add, guest soft delete, and wedding creation from the Excel import (the sheet's MaxAddedGuests column is ignored).",
+      "Change ConfirmInvitation's guard from total submitted guests to added guests only (guests without an Id): `dto.Guests.Count(g => !g.Id.HasValue) > invitation.MaxAddedGuests`. 0 now means zero added guests, not unlimited.",
+      "Expose it read-only in InvitationSummary; ignore an unexpected maxAddedGuests field. No manual override endpoint.",
+      "Backfill existing rows in the migration: UPDATE each invitation to its live predefined guest count."
+    ],
+    "softDelete": [
+      "Invitation: add deleted_at timestamptz null + index; filter every query (GetWeddingById, GetConfirmations, public invite lookup, confirm, wedding-list guestCount). Prefer EF global query filters.",
+      "Guest: add deleted_at timestamptz null + index; filter every query including the guest-side invite and confirm.",
+      "Delete invitation also sets deleted_at on its live guests.",
+      "Audit: deleted_at is the flag and the timestamp; write one application log line with wedding/invitation/guest ids and the acting admin user id. No separate deletion-log table in this feature.",
+      "Use IgnoreQueryFilters() only in the delete slices (to detect already-deleted rows) and when collecting used invite codes for uniqueness."
+    ],
+    "constants": "Add to WeddingFieldLimits: InvitationLabel = 200, InvitationEmail = 320, InvitationNotes = 2000, GuestName = 200.",
+    "errorCodes": [
+      "GUEST_NOT_FOUND (404)",
+      "GUEST_ALREADY_DELETED (409)",
+      "INVITATION_ALREADY_DELETED (409)",
+      "INVITATION_REQUIRES_GUEST (409)"
+    ],
+    "existingErrorCodes": ["WEDDING_NOT_FOUND (404)", "INVITATION_NOT_FOUND (404)", "VALIDATION_ERROR (400)"],
+    "validationKeys": ["label", "email", "notes", "name"],
+    "inviteCode": "Reuse IInviteCodeGenerator. Length = the length of the wedding's existing invite codes (including soft-deleted rows); default 6 when the wedding has none. Collect all existing codes with IgnoreQueryFilters() into the used-codes set so the unique (wedding_id, invite_code) index cannot be violated. No regeneration endpoint.",
+    "zeroGuests": "A newly created invitation has zero guests. The last-guest delete guard blocks 1 -> 0; it does not block creating an invitation with zero guests."
+  },
+  "x-contract-changes": {
+    "version": "1.1",
+    "requestedBy": "wedding-manager-api / backend architect",
+    "changes": [
+      "C1 Invite-code length: derived from the wedding's existing invite codes (including soft-deleted), default 6. No persisted code length column.",
+      "C2 Deletion audit: deleted_at is the soft-delete flag and audit timestamp; one application log line. No deletion-log table.",
+      "C3 maxAddedGuests is server-derived and the RSVP guard counts added guests only; the Excel maxAddedGuests column is ignored and existing rows are backfilled.",
+      "C4 Zero-guest invitations are legal; the last-guest guard only blocks the 1 -> 0 delete. Frontend S13's claim is corrected.",
+      "C5 Guest delete 409 covers INVITATION_REQUIRES_GUEST, GUEST_ALREADY_DELETED and INVITATION_ALREADY_DELETED.",
+      "C6 The create-invitation example no longer shows maxAddedGuests in the request body; it is response-only."
+    ]
+  }
+}

@@ -4,6 +4,7 @@ import type { MockInvitation, MockWedding } from '../fixtures/wedding.fixtures';
 import { api, delay, isoUtc, problem, validationProblem } from '../mock.utils';
 import { NO_FEATURES } from '../fixtures/wedding.fixtures';
 import type { MockSongRequest, MockWeddingContent, MockWeddingFeatures } from '../fixtures/wedding.fixtures';
+import { deriveMaxAddedGuests } from './wedding-invitations.handlers';
 
 const MAX_SONGS = 10;
 const MAX_SONG_FIELD = 200;
@@ -128,14 +129,16 @@ function toInvitationDto(invitation: MockInvitation) {
     weddingTitle: wedding?.title ?? '',
     eventDate: wedding?.eventDate ?? null,
     notes: invitation.notes,
-    guests: invitation.guests.map(guest => ({
-      id: guest.id,
-      name: guest.name,
-      isPredefined: guest.isPredefined,
-      attending: guest.attending,
-      ...(features.transportToHotel && { usesTransportToHotel: guest.usesTransportToHotel }),
-      ...(features.allergens && { allergens: guest.allergens }),
-    })),
+    guests: invitation.guests
+      .filter(guest => !guest.deletedAt)
+      .map(guest => ({
+        id: guest.id,
+        name: guest.name,
+        isPredefined: guest.isPredefined,
+        attending: guest.attending,
+        ...(features.transportToHotel && { usesTransportToHotel: guest.usesTransportToHotel }),
+        ...(features.allergens && { allergens: guest.allergens }),
+      })),
     features,
     ...(features.songRequests && { songRequests: invitation.songRequests }),
     content: toPublicContent(wedding?.content ?? emptyContent(), features),
@@ -154,7 +157,9 @@ const toSettingsDto = (wedding: MockWedding) => ({
 });
 
 const findInvitation = (slug: string, code: string) =>
-  db.invitations.find(invitation => weddingOf(invitation)?.slug === slug && invitation.inviteCode === code);
+  db.invitations.find(
+    invitation => !invitation.deletedAt && weddingOf(invitation)?.slug === slug && invitation.inviteCode === code,
+  );
 
 export const weddingHandlers = [
   // --- Public --------------------------------------------------------------
@@ -253,23 +258,32 @@ export const weddingHandlers = [
 
     invitation.notes = body.notes;
     invitation.songRequests = features.songRequests ? songRequests : [];
-    invitation.guests = body.guests.map(guest => {
-      const attending = guest.attending === true;
-      const allergens = (guest.allergens ?? []).map(a => a.trim()).filter(Boolean);
-      return {
-        // A null id is a guest the family just added; the API assigns it one on save.
-        id: guest.id ?? nextId('guest'),
-        name: guest.name,
-        isPredefined: invitation.guests.find(existing => existing.id === guest.id)?.isPredefined ?? false,
-        attending: guest.attending,
-        // Non-attending guests never keep transport or allergens.
-        usesTransportToHotel:
-          attending && features.transportToHotel && typeof guest.usesTransportToHotel === 'boolean'
-            ? guest.usesTransportToHotel
-            : null,
-        allergens: attending && features.allergens ? allergens : [],
-      };
-    });
+    // A soft-deleted guest is invisible to the guest page; if a stale client still sends its id,
+    // drop it instead of resurrecting it.
+    const liveGuests = invitation.guests.filter(guest => !guest.deletedAt);
+    invitation.guests = body.guests
+      .filter(guest => guest.id === null || liveGuests.some(existing => existing.id === guest.id))
+      .map(guest => {
+        const attending = guest.attending === true;
+        const allergens = (guest.allergens ?? []).map(a => a.trim()).filter(Boolean);
+        return {
+          // A null id is a guest the family just added; the API assigns it one on save.
+          id: guest.id ?? nextId('guest'),
+          name: guest.name,
+          isPredefined: liveGuests.find(existing => existing.id === guest.id)?.isPredefined ?? false,
+          attending: guest.attending,
+          // Non-attending guests never keep transport or allergens.
+          usesTransportToHotel:
+            attending && features.transportToHotel && typeof guest.usesTransportToHotel === 'boolean'
+              ? guest.usesTransportToHotel
+              : null,
+          allergens: attending && features.allergens ? allergens : [],
+        };
+      });
+
+    // Guests who answered may have added companions (`isPredefined: false`); the derived value
+    // only counts predefined guests, so it stays stable and cannot grow on its own.
+    invitation.maxAddedGuests = deriveMaxAddedGuests(invitation);
 
     return HttpResponse.json(toInvitationDto(invitation));
   }),
@@ -288,8 +302,12 @@ export const weddingHandlers = [
     const wedding = db.weddings.find(w => w.id === Number(params.weddingId));
     if (!wedding) return problem(404, 'WEDDING_NOT_FOUND', "No s'ha trobat la boda.");
     const invitations = db.invitations
-      .filter(invitation => invitation.weddingId === wedding.id)
-      .map(invitation => ({ ...invitation, weddingId: undefined }));
+      .filter(invitation => invitation.weddingId === wedding.id && !invitation.deletedAt)
+      .map(invitation => ({
+        ...invitation,
+        weddingId: undefined,
+        guests: invitation.guests.filter(guest => !guest.deletedAt),
+      }));
     return HttpResponse.json({ ...toSettingsDto(wedding), createdAt: wedding.createdAt, invitations });
   }),
 
@@ -325,22 +343,24 @@ export const weddingHandlers = [
     }
 
     const rows = db.invitations
-      .filter(invitation => invitation.weddingId === weddingId)
+      .filter(invitation => invitation.weddingId === weddingId && !invitation.deletedAt)
       .flatMap(invitation =>
-        invitation.guests.map(guest => ({
-          invitationId: invitation.id,
-          label: invitation.label,
-          email: invitation.email,
-          inviteCode: invitation.inviteCode,
-          maxAddedGuests: invitation.maxAddedGuests,
-          notes: invitation.notes,
-          guestId: guest.id,
-          guestName: guest.name,
-          isPredefined: guest.isPredefined,
-          guestAttending: guest.attending,
-          usesTransportToHotel: guest.usesTransportToHotel,
-          allergens: guest.allergens,
-        })),
+        invitation.guests
+          .filter(guest => !guest.deletedAt)
+          .map(guest => ({
+            invitationId: invitation.id,
+            label: invitation.label,
+            email: invitation.email,
+            inviteCode: invitation.inviteCode,
+            maxAddedGuests: invitation.maxAddedGuests,
+            notes: invitation.notes,
+            guestId: guest.id,
+            guestName: guest.name,
+            isPredefined: guest.isPredefined,
+            guestAttending: guest.attending,
+            usesTransportToHotel: guest.usesTransportToHotel,
+            allergens: guest.allergens,
+          })),
       );
 
     return HttpResponse.json(rows);
@@ -356,8 +376,11 @@ export const weddingHandlers = [
       closingDate: wedding.closingDate,
       createdAt: wedding.createdAt,
       guestCount: db.invitations
-        .filter(invitation => invitation.weddingId === wedding.id)
-        .reduce((total, invitation) => total + invitation.guests.length, 0),
+        .filter(invitation => invitation.weddingId === wedding.id && !invitation.deletedAt)
+        .reduce(
+          (total, invitation) => total + invitation.guests.filter(guest => !guest.deletedAt).length,
+          0,
+        ),
     }));
     return HttpResponse.json(weddings);
   }),
@@ -397,6 +420,7 @@ export const weddingHandlers = [
       eventDate: payload.eventDate ?? null,
       closingDate: payload.closingDate ?? null,
       createdAt: isoUtc(new Date()),
+      codeLength: payload.codeLength ?? 6,
       photos,
       features: featuresField ? parseFeatures(JSON.parse(String(featuresField))) : { ...NO_FEATURES },
       content: parseContent(payload.content),

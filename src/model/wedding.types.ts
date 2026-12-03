@@ -125,6 +125,36 @@ export interface InvitationSongs {
   songRequests: SongRequest[];
 }
 
+/** Admin view of one guest, as returned by `GET api/weddings/{id}`. */
+export interface ManagerInvitationGuest {
+  id: number;
+  name: string;
+  isPredefined: boolean;
+  attending: boolean | null;
+  usesTransportToHotel: boolean | null;
+  allergens: string[];
+}
+
+/** Admin view of one invitation, with its live guests. */
+export interface ManagerInvitation {
+  id: number;
+  label: string;
+  email: string | null;
+  inviteCode: string;
+  maxAddedGuests: number;
+  notes: string | null;
+  createdAt: string;
+  songRequests: SongRequest[];
+  guests: ManagerInvitationGuest[];
+}
+
+/** Body of `POST` and `PUT /api/weddings/{weddingId}/invitations`. `maxAddedGuests` is server-derived. */
+export interface InvitationFieldsPayload {
+  label: string;
+  email: string | null;
+  notes: string | null;
+}
+
 export interface Guest {
   id: string;
   wedding_id: string;

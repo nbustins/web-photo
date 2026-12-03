@@ -21,6 +21,10 @@ export type ErrorCode =
   | 'INVITATION_NOT_FOUND'
   | 'GUEST_LIMIT_EXCEEDED'
   | 'FEATURE_IS_DISABLED'
+  | 'GUEST_NOT_FOUND'
+  | 'GUEST_ALREADY_DELETED'
+  | 'INVITATION_ALREADY_DELETED'
+  | 'INVITATION_REQUIRES_GUEST'
   // sessions
   | 'SESSION_TYPE_NOT_FOUND'
   | 'SESSION_GROUP_NOT_FOUND'
@@ -69,6 +73,10 @@ export const ERROR_MESSAGE: Record<ErrorCode, string> = {
   INVITATION_NOT_FOUND: "No s'ha trobat la invitació.",
   GUEST_LIMIT_EXCEEDED: "S'ha superat el nombre màxim de convidats.",
   FEATURE_IS_DISABLED: "Aquesta funcionalitat no està activada per a aquesta boda.",
+  GUEST_NOT_FOUND: "No s'ha trobat el convidat.",
+  GUEST_ALREADY_DELETED: 'Aquest convidat ja s’ha eliminat.',
+  INVITATION_ALREADY_DELETED: 'Aquesta invitació ja s’ha eliminat.',
+  INVITATION_REQUIRES_GUEST: 'Una invitació ha de tenir com a mínim un convidat.',
 
   SESSION_TYPE_NOT_FOUND: "No s'ha trobat el tipus de sessió.",
   SESSION_GROUP_NOT_FOUND: "No s'ha trobat el grup de sessions.",

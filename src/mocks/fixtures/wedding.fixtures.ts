@@ -29,6 +29,8 @@ export interface MockInvitationGuest {
   attending: boolean | null;
   usesTransportToHotel: boolean | null;
   allergens: string[];
+  /** Soft delete: set by the manager endpoints; every read must skip the row. */
+  deletedAt?: string | null;
 }
 
 export interface MockInvitation {
@@ -42,6 +44,8 @@ export interface MockInvitation {
   songRequests: MockSongRequest[];
   createdAt: string;
   guests: MockInvitationGuest[];
+  /** Soft delete: set by the manager endpoints; every read must skip the row. */
+  deletedAt?: string | null;
 }
 
 export interface MockWedding {
@@ -51,6 +55,8 @@ export interface MockWedding {
   eventDate: string | null;
   closingDate: string | null;
   createdAt: string;
+  /** Invite-code length used when the manager creates an invitation. */
+  codeLength?: number;
   photos: string[];
   features: MockWeddingFeatures;
   content: MockWeddingContent;
@@ -92,6 +98,7 @@ export const weddingFixtures: MockWedding[] = [
     eventDate: '2026-09-15',
     closingDate: '2030-09-10T23:59:59.000Z',
     createdAt: '2026-01-10T09:00:00.000Z',
+    codeLength: 8,
     photos: [
       'https://res.cloudinary.com/djxytedne/image/upload/v1777734451/joel_i_carla-5_egd7ni.jpg',
       'https://res.cloudinary.com/djxytedne/image/upload/v1777734451/joel_i_carla-13_xpncpa.jpg',
@@ -106,6 +113,7 @@ export const weddingFixtures: MockWedding[] = [
     eventDate: '2027-06-12',
     closingDate: '2030-06-01T23:59:59.000Z',
     createdAt: '2026-09-20T09:00:00.000Z',
+    codeLength: 8,
     photos: [],
     features: { transportToHotel: true, songRequests: true, allergens: true },
     content: { ...GUEST_CONTENT, hotelInfo: HOTEL_INFO_HTML },
@@ -119,7 +127,7 @@ export const invitationFixtures: MockInvitation[] = [
     label: 'Família Garcia',
     email: 'garcia@example.com',
     inviteCode: 'GARCIA01',
-    maxAddedGuests: 0,
+    maxAddedGuests: 3,
     notes: null,
     songRequests: [],
     createdAt: '2026-01-10T09:00:00.000Z',
@@ -135,7 +143,7 @@ export const invitationFixtures: MockInvitation[] = [
     label: 'Família López',
     email: 'lopez@example.com',
     inviteCode: 'LOPEZ002',
-    maxAddedGuests: 0,
+    maxAddedGuests: 3,
     notes: 'Al·lèrgia als fruits secs',
     songRequests: [],
     createdAt: '2026-01-10T09:00:00.000Z',
@@ -151,7 +159,7 @@ export const invitationFixtures: MockInvitation[] = [
     label: 'Família Soler',
     email: 'soler@example.com',
     inviteCode: 'SOLER003',
-    maxAddedGuests: 1,
+    maxAddedGuests: 2,
     notes: 'Arribarem una mica tard a la cerimònia.',
     songRequests: [
       { title: 'Ho Tornaria a Fer', artist: 'Els Amics de les Arts' },
@@ -171,7 +179,7 @@ export const invitationFixtures: MockInvitation[] = [
     label: 'Família Vidal',
     email: 'vidal@example.com',
     inviteCode: 'VIDAL004',
-    maxAddedGuests: 0,
+    maxAddedGuests: 3,
     notes: null,
     songRequests: [
       { title: 'Ho Tornaria a Fer', artist: 'Els Amics de les Arts' },
@@ -190,7 +198,7 @@ export const invitationFixtures: MockInvitation[] = [
     label: 'Amics de la uni',
     email: null,
     inviteCode: 'UNI00005',
-    maxAddedGuests: 0,
+    maxAddedGuests: 1,
     notes: null,
     songRequests: [
       { title: 'September', artist: 'Earth, Wind & Fire' },
@@ -208,7 +216,7 @@ export const invitationFixtures: MockInvitation[] = [
     label: 'Família Roca',
     email: 'roca@example.com',
     inviteCode: 'ROCA0006',
-    maxAddedGuests: 0,
+    maxAddedGuests: 2,
     notes: null,
     songRequests: [],
     createdAt: '2026-09-20T09:00:00.000Z',

@@ -136,7 +136,10 @@ Test runner: Vitest + jsdom + Testing Library. Checks: `npm test`, `npx tsc -b`,
 | T7 | S17 | inline | done | 3 new test files; full suite 134/134, `tsc`, `eslint`, `build` green |
 | T8 | S5, S6, S7, S14, S15 | inline | done | payload without `maxAddedGuests`; derivation in the MSW handlers + fixtures; contract `x-backend-tasks.derivedMaxAddedGuests`; updated tests |
 
-Commits: pending — this repo asks before `git commit` (`CLAUDE.md`). Nothing committed yet.
+Commits on `feature/wedding-invitations-management`:
+- `ee0187b` docs: contract + feature doc (T1)
+- `d6dc671` service + mocks (T2, T3, T8)
+- `bf93a0e` admin drawer UI (T4, T5, T6, T7)
 
 ## Log
 

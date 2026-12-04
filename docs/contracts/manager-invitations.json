@@ -2,7 +2,7 @@
   "openapi": "3.0.4",
   "info": {
     "title": "WeddingManagerApi — manager-invitations",
-    "version": "1.1",
+    "version": "1.3",
     "description": "Admin-only management of the invitations and guests of one wedding. Every mutation is [Authorize(Policy = \"AdminOnly\")]. Deletion is a soft delete (deleted_at timestamp plus an application audit line); deleted rows never appear again in any read. There is no invitation list endpoint: the admin panel reuses GET /api/weddings/{weddingId}, which already returns invitations[].guests[]. Backend implementation: wedding-manager-api branch feature/wedding-invitations-management, ODD odd/tasks/wedding-invitations-management.md."
   },
   "paths": {
@@ -49,6 +49,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/Validation" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/WeddingNotFound" }
         }
       }
@@ -77,6 +79,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/Validation" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/WeddingOrInvitationNotFound" }
         }
       },
@@ -91,6 +95,8 @@
         ],
         "responses": {
           "204": { "description": "Deleted. Empty body." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/WeddingOrInvitationNotFound" },
           "409": {
             "description": "INVITATION_ALREADY_DELETED",
@@ -131,6 +137,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/Validation" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/WeddingOrInvitationNotFound" }
         }
       }
@@ -160,6 +168,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/Validation" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/GuestNotFound" }
         }
       },
@@ -167,7 +177,7 @@
         "tags": ["WeddingInvitations"],
         "summary": "Soft-delete one guest.",
         "x-auth-policy": "AdminOnly",
-        "x-behavior": "Sets deleted_at and writes one application audit line. Rejected with 409 INVITATION_REQUIRES_GUEST when it is the invitation's last live guest: a live invitation that already has guests must keep at least one. A newly created invitation may have zero guests; the guard only blocks the 1 -> 0 delete. Recomputes the invitation's maxAddedGuests.",
+        "x-behavior": "Sets deleted_at and writes one application audit line. Rejected with 409 INVITATION_REQUIRES_GUEST when it is the invitation's last live guest: a live invitation that already has guests must keep at least one. A newly created invitation may have zero guests; the guard only blocks the 1 -> 0 delete. A soft-deleted invitation no longer resolves through this path, so its guests return 404 INVITATION_NOT_FOUND. Recomputes the invitation's maxAddedGuests.",
         "parameters": [
           { "$ref": "#/components/parameters/WeddingId" },
           { "$ref": "#/components/parameters/InvitationId" },
@@ -175,9 +185,11 @@
         ],
         "responses": {
           "204": { "description": "Deleted. Empty body." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/GuestNotFound" },
           "409": {
-            "description": "INVITATION_REQUIRES_GUEST, GUEST_ALREADY_DELETED or INVITATION_ALREADY_DELETED",
+            "description": "INVITATION_REQUIRES_GUEST, GUEST_ALREADY_DELETED",
             "content": {
               "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
             }
@@ -231,6 +243,18 @@
         "content": {
           "application/problem+json": { "schema": { "$ref": "#/components/schemas/ValidationProblemDetails" } }
         }
+      },
+      "Unauthorized": {
+        "description": "Unauthenticated or missing bearer token.",
+        "content": {
+          "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+        }
+      },
+      "Forbidden": {
+        "description": "FORBIDDEN. Authenticated but not an admin.",
+        "content": {
+          "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+        }
       }
     },
     "schemas": {
@@ -240,7 +264,7 @@
         "description": "maxAddedGuests is deliberately absent: the server derives it (see x-backend-tasks.derivedMaxAddedGuests).",
         "properties": {
           "label": { "type": "string", "maxLength": 200, "description": "Required after trimming. Validation key: label" },
-          "email": { "type": "string", "format": "email", "nullable": true, "maxLength": 320, "description": "Optional. Blank or null clears it. Validation key: email" },
+          "email": { "type": "string", "format": "email", "nullable": true, "maxLength": 320, "description": "Optional. Blank or whitespace-only is normalized to null (clears it) instead of failing validation. Validation key: email" },
           "notes": { "type": "string", "nullable": true, "maxLength": 2000, "description": "Optional. Blank or null clears it. Validation key: notes" }
         }
       },
@@ -323,7 +347,7 @@
     "derivedMaxAddedGuests": [
       "Invitation.MaxAddedGuests becomes server-derived: never read it from a request body and remove it from the create/update request DTO.",
       "Value = number of live predefined guests of the invitation (Guest.IsPredefined = true AND DeletedAt IS NULL). Count only predefined guests so RSVP companions never raise their own allowance.",
-      "Recompute at: invitation create (0 guests => 0), invitation update, guest add, guest soft delete, and wedding creation from the Excel import (the sheet's MaxAddedGuests column is ignored).",
+      "Recompute at: invitation create (0 guests => 0), invitation update, guest add, guest soft delete, public confirmation when it removes predefined guests, and wedding creation from the Excel import (the sheet's MaxAddedGuests column is ignored).",
       "Change ConfirmInvitation's guard from total submitted guests to added guests only (guests without an Id): `dto.Guests.Count(g => !g.Id.HasValue) > invitation.MaxAddedGuests`. 0 now means zero added guests, not unlimited.",
       "Expose it read-only in InvitationSummary; ignore an unexpected maxAddedGuests field. No manual override endpoint.",
       "Backfill existing rows in the migration: UPDATE each invitation to its live predefined guest count."
@@ -339,7 +363,7 @@
     "errorCodes": [
       "GUEST_NOT_FOUND (404)",
       "GUEST_ALREADY_DELETED (409)",
-      "INVITATION_ALREADY_DELETED (409)",
+      "INVITATION_ALREADY_DELETED (409, DELETE invitation only)",
       "INVITATION_REQUIRES_GUEST (409)"
     ],
     "existingErrorCodes": ["WEDDING_NOT_FOUND (404)", "INVITATION_NOT_FOUND (404)", "VALIDATION_ERROR (400)"],
@@ -348,15 +372,18 @@
     "zeroGuests": "A newly created invitation has zero guests. The last-guest delete guard blocks 1 -> 0; it does not block creating an invitation with zero guests."
   },
   "x-contract-changes": {
-    "version": "1.1",
+    "version": "1.3",
     "requestedBy": "wedding-manager-api / backend architect",
     "changes": [
       "C1 Invite-code length: derived from the wedding's existing invite codes (including soft-deleted), default 6. No persisted code length column.",
       "C2 Deletion audit: deleted_at is the soft-delete flag and audit timestamp; one application log line. No deletion-log table.",
       "C3 maxAddedGuests is server-derived and the RSVP guard counts added guests only; the Excel maxAddedGuests column is ignored and existing rows are backfilled.",
       "C4 Zero-guest invitations are legal; the last-guest guard only blocks the 1 -> 0 delete. Frontend S13's claim is corrected.",
-      "C5 Guest delete 409 covers INVITATION_REQUIRES_GUEST, GUEST_ALREADY_DELETED and INVITATION_ALREADY_DELETED.",
-      "C6 The create-invitation example no longer shows maxAddedGuests in the request body; it is response-only."
+      "C5 Corrected: guest delete returns 409 INVITATION_REQUIRES_GUEST or GUEST_ALREADY_DELETED only. It never returns INVITATION_ALREADY_DELETED: a soft-deleted invitation is filtered from the lookup, so guest operations on it return 404 INVITATION_NOT_FOUND.",
+      "C6 The create-invitation example no longer shows maxAddedGuests in the request body; it is response-only.",
+      "C7 Every mutation now also documents 401 (unauthenticated) and 403 (FORBIDDEN), matching the backend's declared ProducesResponseType set.",
+      "C8 A blank or whitespace-only email is normalized to null on create and update instead of failing validation.",
+      "C9 Public confirmation recomputes maxAddedGuests after removing predefined guests omitted from its payload."
     ]
   }
 }

@@ -60,6 +60,13 @@ describe('WeddingInvitationsDrawer', () => {
     expect(mocks.fetchManagerInvitations).toHaveBeenCalledWith(1);
   });
 
+  it('lists every guest name in the row so a guest can be found without knowing the invitation', async () => {
+    renderDrawer();
+
+    await screen.findByText('Família Garcia');
+    expect(screen.getByText('Maria Garcia, Pere Garcia')).toBeInTheDocument();
+  });
+
   it('shows the empty state when the wedding has no invitations', async () => {
     mocks.fetchManagerInvitations.mockResolvedValue([]);
     renderDrawer();

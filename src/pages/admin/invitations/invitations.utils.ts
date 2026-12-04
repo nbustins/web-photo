@@ -32,6 +32,10 @@ export const deleteCodeMatches = (typed: string, code: string): boolean =>
 export const answeredCount = (invitation: ManagerInvitation): number =>
   invitation.guests.filter(guest => guest.attending !== null).length;
 
+/** Every guest name in one line, so a guest can be found without knowing the invitation label. */
+export const guestNames = (invitation: ManagerInvitation): string =>
+  invitation.guests.map(guest => guest.name).join(', ');
+
 export const isGuestAnswered = (guest: ManagerInvitationGuest): boolean => guest.attending !== null;
 
 /** A live invitation always keeps at least one live guest; the API enforces the same rule. */

@@ -17,7 +17,13 @@ import {
 import { DeleteInvitationModal } from './DeleteInvitationModal';
 import { InvitationFormModal } from './InvitationFormModal';
 import { InvitationGuestsDrawer } from './InvitationGuestsDrawer';
-import { answeredCount, sortInvitations, toInvitationPayload, type InvitationFormValues } from './invitations.utils';
+import {
+  answeredCount,
+  guestNames,
+  sortInvitations,
+  toInvitationPayload,
+  type InvitationFormValues,
+} from './invitations.utils';
 import styles from './WeddingInvitationsDrawer.module.css';
 
 const { Text } = Typography;
@@ -240,8 +246,9 @@ export const WeddingInvitationsDrawer: FC<WeddingInvitationsDrawerProps> = ({ op
     {
       title: 'Convidats',
       key: 'guests',
-      width: 110,
-      render: (_, invitation) => invitation.guests.length,
+      width: 260,
+      ellipsis: true,
+      render: (_, invitation) => guestNames(invitation) || 'Sense convidats',
     },
     {
       title: 'Respostes',
@@ -254,7 +261,7 @@ export const WeddingInvitationsDrawer: FC<WeddingInvitationsDrawerProps> = ({ op
 
   return (
     <Drawer
-      width={isMobile ? '100%' : 960}
+      width={isMobile ? '100%' : 1200}
       open={open}
       onClose={onClose}
       title={wedding ? `Invitacions · ${wedding.title}` : 'Invitacions'}
@@ -288,6 +295,7 @@ export const WeddingInvitationsDrawer: FC<WeddingInvitationsDrawerProps> = ({ op
                     <Text code>{invitation.inviteCode}</Text>
                   </div>
                   <div className={styles.muted}>{invitation.email ?? 'Sense correu'}</div>
+                  <div className={styles.muted}>{guestNames(invitation) || 'Sense convidats'}</div>
                   <div className={styles.muted}>
                     {invitation.guests.length} convidats · {answeredCount(invitation)}/{invitation.guests.length} respostes
                   </div>

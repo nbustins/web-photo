@@ -45,7 +45,7 @@ export const GuestFormFields: FC<GuestFormFieldsProps> = ({ invitation, form, co
         />
       </Form.Item>
       
-      {content?.donations && <GuestRichHtmlSection label="Regals" html={content.donations} />}
+      {content?.donations && <GuestRichHtmlSection label="Número de compte" html={content.donations} />}
       {content?.contact && <GuestRichHtmlSection label="Contacte" html={content.contact} />}
     </>
   );
